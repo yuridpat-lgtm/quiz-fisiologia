@@ -1,0 +1,705 @@
+import React, { useMemo, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Check, X, RotateCcw, ListChecks } from "lucide-react";
+import { motion } from "framer-motion";
+
+// =========================================================
+// Quiz Interativo – Fisiologia (Português-BR)
+// 8 temas, 5 questões cada (40 no total), com comentários
+// =========================================================
+
+const RAW_QUIZ = [
+  {
+    tema: "Fisiologia como ciência integrativa",
+    questoes: [
+      {
+        enunciado: "A fisiologia é considerada uma ciência integrativa porque:",
+        alternativas: [
+          "Estuda apenas células isoladas.",
+          "Relaciona processos biológicos em diferentes níveis organizacionais.",
+          "Foca exclusivamente em processos químicos.",
+          "Analisa somente órgãos individuais.",
+        ],
+        correta: 1,
+        comentario:
+          "A fisiologia integra fenômenos do nível molecular ao organismo inteiro, conectando sistemas e funções.",
+      },
+      {
+        enunciado: "A integração fisiológica é importante porque:",
+        alternativas: [
+          "Permite prever fenômenos sem realizar experimentos.",
+          "Explica como diferentes sistemas corporais trabalham juntos.",
+          "Torna desnecessário o estudo de anatomia.",
+          "Exige apenas uma abordagem teleológica.",
+        ],
+        correta: 1,
+        comentario:
+          "A integração mostra como nervoso, endócrino, cardiovascular etc. cooperam para manter a vida.",
+      },
+      {
+        enunciado: "Um exemplo de integração fisiológica é:",
+        alternativas: [
+          "A observação isolada de uma enzima.",
+          "A interação entre sistema nervoso e muscular no movimento.",
+          "A análise de uma célula sem estímulos.",
+          "A descrição apenas anatômica de órgãos.",
+        ],
+        correta: 1,
+        comentario:
+          "Movimentos dependem da integração entre comandos neurais e resposta muscular.",
+      },
+      {
+        enunciado: "A fisiologia integrativa considera:",
+        alternativas: [
+          "Que funções ocorrem isoladamente.",
+          "Que processos celulares não influenciam funções sistêmicas.",
+          "A relação entre níveis molecular, celular, tecidual e sistêmico.",
+          "Apenas fenômenos macroscópicos.",
+        ],
+        correta: 2,
+        comentario:
+          "O comportamento do organismo depende de todas as escalas biológicas.",
+      },
+      {
+        enunciado: "Um objetivo central da fisiologia integrativa é:",
+        alternativas: [
+          "Separar funções corporais.",
+          "Explicar como partes isoladas operam individualmente.",
+          "Entender o funcionamento coordenado do corpo.",
+          "Reduzir o estudo a fenômenos bioquímicos.",
+        ],
+        correta: 2,
+        comentario:
+          "A fisiologia busca compreender o corpo como um sistema completo.",
+      },
+    ],
+  },
+  {
+    tema: "Sistemas Fisiológicos",
+    questoes: [
+      {
+        enunciado: "Qual sistema é responsável pela integração rápida por sinais elétricos?",
+        alternativas: ["Sistema endócrino", "Sistema nervoso", "Sistema respiratório", "Sistema renal"],
+        correta: 1,
+        comentario: "O sistema nervoso usa impulsos elétricos para respostas rápidas.",
+      },
+      {
+        enunciado: "O sistema responsável pela distribuição de nutrientes e gases é o:",
+        alternativas: [
+          "Sistema digestório",
+          "Sistema circulatório",
+          "Sistema tegumentar",
+          "Sistema linfático",
+        ],
+        correta: 1,
+        comentario: "O sangue transporta nutrientes, gases e hormônios.",
+      },
+      {
+        enunciado: "Qual sistema atua no controle ácido-base?",
+        alternativas: ["Muscular", "Respiratório e renal juntos", "Tegumentar", "Esquelético"],
+        correta: 1,
+        comentario: "A ventilação regula CO₂, e os rins controlam bicarbonato.",
+      },
+      {
+        enunciado: "A função principal do sistema endócrino é:",
+        alternativas: [
+          "Transmitir impulsos nervosos",
+          "Secretar hormônios para respostas lentas e duradouras",
+          "Contrair músculos",
+          "Transportar oxigênio",
+        ],
+        correta: 1,
+        comentario: "Hormônios regulam processos longos como crescimento e metabolismo.",
+      },
+      {
+        enunciado: "O sistema imune tem como função:",
+        alternativas: ["Controlar glicemia", "Defender o corpo contra patógenos", "Produzir ATP", "Regular temperatura"],
+        correta: 1,
+        comentario:
+          "Leucócitos, anticorpos e outros componentes identificam e combatem invasores.",
+      },
+    ],
+  },
+  {
+    tema: "Abordagens teleológicas e mecanicistas",
+    questoes: [
+      {
+        enunciado: "A abordagem teleológica responde:",
+        alternativas: [
+          "Como um processo ocorre.",
+          "Por que um processo ocorre.",
+          "Que células estão envolvidas.",
+          "Suas bases bioquímicas.",
+        ],
+        correta: 1,
+        comentario: "Teleologia explica o propósito de um fenômeno (o 'por quê').",
+      },
+      {
+        enunciado: "A abordagem mecanicista responde:",
+        alternativas: [
+          "O propósito de uma função.",
+          "Como mecanismos celulares realizam a função.",
+          "A importância evolutiva do processo.",
+          "O impacto ambiental.",
+        ],
+        correta: 1,
+        comentario: "Foca no 'como' fisiológico, detalhando mecanismos e etapas.",
+      },
+      {
+        enunciado: "Exemplo de explicação teleológica:",
+        alternativas: [
+          "A água sai da célula por osmose.",
+          "Respiramos para obter oxigênio.",
+          "A bomba Na⁺/K⁺ usa ATP.",
+          "Íons fluem por gradientes elétricos.",
+        ],
+        correta: 1,
+        comentario: "'Respiramos para...' indica propósito → teleologia.",
+      },
+      {
+        enunciado: "Exemplo de explicação mecanicista:",
+        alternativas: [
+          "Suamos para esfriar o corpo.",
+          "Neurônios disparam potenciais de ação por abertura de canais de Na⁺.",
+          "As plantas crescem para alcançar luz.",
+          "O coração bate para fornecer sangue.",
+        ],
+        correta: 1,
+        comentario: "A resposta descreve o mecanismo biofísico real (o 'como').",
+      },
+      {
+        enunciado: "Em fisiologia, ambas abordagens são:",
+        alternativas: [
+          "Mutuamente exclusivas.",
+          "Utilizadas de forma complementar.",
+          "Rejeitadas pela ciência moderna.",
+          "Aplicáveis apenas à ecologia.",
+        ],
+        correta: 1,
+        comentario: "Propósito + mecanismo trazem entendimento completo.",
+      },
+    ],
+  },
+  {
+    tema: "Conceitos biológicos na fisiologia",
+    questoes: [
+      {
+        enunciado: "A relação estrutura-função significa que:",
+        alternativas: [
+          "Estrutura não influencia o funcionamento.",
+          "Função ocorre mesmo sem forma adequada.",
+          "Estrutura determina como a função é realizada.",
+          "Forma e função são independentes.",
+        ],
+        correta: 2,
+        comentario: "O formato de células e órgãos reflete a função que executam.",
+      },
+      {
+        enunciado: "A especialização celular é importante porque:",
+        alternativas: [
+          "Todas as células são iguais.",
+          "Permite funções específicas em tecidos.",
+          "Impede divisão celular.",
+          "Prejudica o organismo.",
+        ],
+        correta: 1,
+        comentario: "Células nervosas, musculares, epiteliais etc. têm funções próprias.",
+      },
+      {
+        enunciado: "A homeostase envolve:",
+        alternativas: [
+          "Manter o corpo sem mudanças.",
+          "Manter condições internas estáveis dentro de limites.",
+          "Evitar qualquer variação fisiológica.",
+          "Impedir atividade metabólica.",
+        ],
+        correta: 1,
+        comentario: "Variações acontecem, mas dentro de faixas seguras.",
+      },
+      {
+        enunciado: "Um exemplo de princípio biológico na fisiologia:",
+        alternativas: [
+          "DNA não influencia o organismo.",
+          "Membranas permitem fluxo seletivo de substâncias.",
+          "A célula vive sem homeostase.",
+          "ATP não é essencial.",
+        ],
+        correta: 1,
+        comentario: "Permeabilidade seletiva é fundamental para a vida.",
+      },
+      {
+        enunciado: "O metabolismo é:",
+        alternativas: [
+          "Um conjunto de reações químicas que mantém a vida.",
+          "Um processo aleatório.",
+          "Restrito ao fígado.",
+          "Apenas síntese de moléculas.",
+        ],
+        correta: 0,
+        comentario: "Inclui anabolismo (síntese) e catabolismo (degradação).",
+      },
+    ],
+  },
+  {
+    tema: "Recapitulação do conceito de homeostase",
+    questoes: [
+      {
+        enunciado: "Homeostase se refere a:",
+        alternativas: [
+          "Ausência de estímulos.",
+          "Manutenção de um ambiente interno relativamente constante.",
+          "Estado fixo e sem variações.",
+          "Mudanças caóticas no meio interno.",
+        ],
+        correta: 1,
+        comentario:
+          "O corpo regula constantemente variáveis internas para mantê-las dentro de faixas.",
+      },
+      {
+        enunciado: "Um exemplo de variável homeostática:",
+        alternativas: ["Número de dedos", "Tamanho dos olhos", "Temperatura corporal", "Cor do cabelo"],
+        correta: 2,
+        comentario: "A temperatura é rigorosamente controlada pelo organismo.",
+      },
+      {
+        enunciado: "Homeostase depende de:",
+        alternativas: [
+          "Ausência de mecanismos de controle.",
+          "Sistemas de feedback.",
+          "Processos aleatórios.",
+          "Falta de energia.",
+        ],
+        correta: 1,
+        comentario: "Feedback regula condições internas (como glicemia, pressão, pH).",
+      },
+      {
+        enunciado: "Qual sistema desempenha papel central na homeostase?",
+        alternativas: ["Sistema reprodutor", "Nervoso e endócrino juntos", "Tegumentar", "Musculoesquelético"],
+        correta: 1,
+        comentario: "Eles coordenam e regulam respostas do corpo.",
+      },
+      {
+        enunciado: "A perda de homeostase leva a:",
+        alternativas: [
+          "Maior eficiência celular.",
+          "Doenças e disfunções.",
+          "Crescimento muscular.",
+          "Aumento do metabolismo.",
+        ],
+        correta: 1,
+        comentario: "Muitas doenças surgem quando mecanismos de regulação falham.",
+      },
+    ],
+  },
+  {
+    tema: "Visão geral dos sistemas de controle",
+    questoes: [
+      {
+        enunciado: "Um sistema de controle fisiológico inclui:",
+        alternativas: [
+          "Sensor, integrador e efetor.",
+          "Apenas o efetor.",
+          "Apenas o integrador.",
+          "Somente estímulo.",
+        ],
+        correta: 0,
+        comentario: "Este é o circuito básico de regulação.",
+      },
+      {
+        enunciado: "O sensor tem a função de:",
+        alternativas: [
+          "Executar a ação corretiva.",
+          "Integrar informações.",
+          "Detectar mudanças na variável controlada.",
+          "Armazenar energia.",
+        ],
+        correta: 2,
+        comentario: "O sensor percebe o estímulo inicial.",
+      },
+      {
+        enunciado: "O integrador:",
+        alternativas: [
+          "Produz hormônios.",
+          "Compara valores detectados com o ponto de referência.",
+          "Gera movimento.",
+          "Se contrapõe ao estímulo.",
+        ],
+        correta: 1,
+        comentario: "Decide se o corpo precisa responder.",
+      },
+      {
+        enunciado: "O efetor:",
+        alternativas: [
+          "Faz a correção da variável.",
+          "Detecta estímulos.",
+          "Armazena glicose.",
+          "Calcifica tecidos.",
+        ],
+        correta: 0,
+        comentario: "Exemplos: glândulas sudoríparas, músculos, órgãos.",
+      },
+      {
+        enunciado: "Sistemas de controle mantêm:",
+        alternativas: ["Processos caóticos.", "Estabilidade interna.", "Crescimento independente.", "Metabolismo zero."],
+        correta: 1,
+        comentario: "Seu objetivo é preservar a homeostase.",
+      },
+    ],
+  },
+  {
+    tema: "Alças de retroalimentação",
+    questoes: [
+      {
+        enunciado: "Feedback negativo:",
+        alternativas: [
+          "Amplifica o estímulo.",
+          "Reduz o desvio e restaura o equilíbrio.",
+          "Não tem função fisiológica.",
+          "Ocorre apenas em doenças.",
+        ],
+        correta: 1,
+        comentario: "É o mais comum e estabiliza variáveis.",
+      },
+      {
+        enunciado: "Exemplo de feedback negativo:",
+        alternativas: [
+          "Contrações no parto.",
+          "Coagulação sanguínea.",
+          "Controle de glicemia pela insulina.",
+          "Amamentação.",
+        ],
+        correta: 2,
+        comentario: "A insulina reduz a glicemia, diminuindo o estímulo inicial.",
+      },
+      {
+        enunciado: "Feedback positivo:",
+        alternativas: [
+          "Reduz estímulos.",
+          "Amplifica a resposta até um evento final.",
+          "Só ocorre em plantas.",
+          "É o principal tipo no corpo.",
+        ],
+        correta: 1,
+        comentario: "Ex.: parto, coagulação — resposta crescente até um desfecho.",
+      },
+      {
+        enunciado: "Um exemplo de feedback positivo:",
+        alternativas: [
+          "Termorregulação",
+          "Ciclo menstrual",
+          "Contrações uterinas no parto (ocitocina)",
+          "Controle de cálcio no sangue",
+        ],
+        correta: 2,
+        comentario: "A ocitocina intensifica as contrações até o nascimento.",
+      },
+      {
+        enunciado: "Feedback negativo é mais comum porque:",
+        alternativas: [
+          "Torna o corpo instável.",
+          "Mantém homeostase.",
+          "Gera respostas ilimitadas.",
+          "Só ocorre no frio.",
+        ],
+        correta: 1,
+        comentario: "Ele estabiliza e mantém variáveis dentro de faixas.",
+      },
+    ],
+  },
+  {
+    tema: "Biorritmos",
+    questoes: [
+      {
+        enunciado: "Biorritmos são:",
+        alternativas: [
+          "Processos aleatórios.",
+          "Variações periódicas das funções fisiológicas.",
+          "Somente padrões musculares.",
+          "Mudanças irreversíveis.",
+        ],
+        correta: 1,
+        comentario: "São ciclos repetitivos (ex.: sono-vigília).",
+      },
+      {
+        enunciado: "Ciclos circadianos têm duração de:",
+        alternativas: ["1 hora", "24 horas aproximadamente", "7 dias", "365 dias"],
+        correta: 1,
+        comentario: "Cerca de 24h, sincronizados principalmente pela luz.",
+      },
+      {
+        enunciado: "O principal sincronizador (zeitgeber) do ritmo circadiano é:",
+        alternativas: ["Som", "Alimentação", "Luz solar", "Temperatura"],
+        correta: 2,
+        comentario: "A luz ajusta o relógio biológico central.",
+      },
+      {
+        enunciado: "O relógio biológico central está localizado:",
+        alternativas: [
+          "No cerebelo",
+          "No hipotálamo (núcleo supraquiasmático)",
+          "No tronco encefálico",
+          "No córtex motor",
+        ],
+        correta: 1,
+        comentario: "O NSQ coordena ritmos circadianos em mamíferos.",
+      },
+      {
+        enunciado: "Alterações nos biorritmos podem causar:",
+        alternativas: [
+          "Melhora automática da saúde",
+          "Distúrbios do sono e metabólicos",
+          "Crescimento ósseo",
+          "Hipotermia",
+        ],
+        correta: 1,
+        comentario: "Desalinhamentos podem levar a insônia, sonolência, resistência insulínica, etc.",
+      },
+    ],
+  },
+];
+
+// Utilitário para embaralhar preservando imutabilidade
+function shuffleArray<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export default function QuizFisiologia() {
+  const [started, setStarted] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0); // índice global da questão
+  const [answers, setAnswers] = useState<number[]>([]); // resposta escolhida por questão
+  const [showExplanation, setShowExplanation] = useState(false);
+  const [score, setScore] = useState(0);
+  const [showResults, setShowResults] = useState(false);
+  const [shuffle, setShuffle] = useState(true);
+
+  // Achata todas as questões em um vetor linear com referência ao tema
+  const questions = useMemo(() => {
+    const flat = RAW_QUIZ.flatMap((t) =>
+      t.questoes.map((q) => ({ ...q, tema: t.tema }))
+    );
+    return shuffle ? shuffleArray(flat) : flat;
+  }, [shuffle]);
+
+  const total = questions.length;
+  const progress = Math.round(((currentIndex) / total) * 100);
+
+  const current = questions[currentIndex];
+  const selected = answers[currentIndex];
+  const isAnswered = selected !== undefined;
+  const isCorrect = isAnswered && selected === current.correta;
+
+  const handleSelect = (i: number) => {
+    if (isAnswered) return; // evita trocar após responder
+    const newAnswers = [...answers];
+    newAnswers[currentIndex] = i;
+    setAnswers(newAnswers);
+    setShowExplanation(true);
+    if (i === current.correta) setScore((s) => s + 1);
+  };
+
+  const next = () => {
+    if (currentIndex + 1 < total) {
+      setCurrentIndex((idx) => idx + 1);
+      setShowExplanation(false);
+    } else {
+      setShowResults(true);
+    }
+  };
+
+  const prev = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex((idx) => idx - 1);
+      setShowExplanation(false);
+    }
+  };
+
+  const restart = () => {
+    setStarted(false);
+    setCurrentIndex(0);
+    setAnswers([]);
+    setShowExplanation(false);
+    setScore(0);
+    setShowResults(false);
+  };
+
+  // Agrupa desempenho por tema para o relatório final
+  const resumoPorTema = useMemo(() => {
+    const base = RAW_QUIZ.map((t) => ({ tema: t.tema, certos: 0, total: t.questoes.length }));
+    // precisamos mapear de volta: como embaralhamos, comparamos pelo enunciado
+    answers.forEach((resp, i) => {
+      const q = questions[i];
+      if (resp !== undefined && resp === q.correta) {
+        const idx = base.findIndex((b) => b.tema === q.tema);
+        if (idx >= 0) base[idx].certos += 1;
+      }
+    });
+    return base;
+  }, [answers, questions]);
+
+  return (
+    <div className="w-full max-w-4xl mx-auto p-4 md:p-6">
+      <motion.h1
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-2xl md:text-3xl font-bold mb-2"
+      >
+        Quiz Interativo de Fisiologia
+      </motion.h1>
+      <p className="text-sm text-muted-foreground mb-4">
+        8 temas · 40 questões · feedback imediato · relatório por tema
+      </p>
+
+      {!started && !showResults && (
+        <Card className="rounded-2xl shadow">
+          <CardContent className="p-4 md:p-6 space-y-4">
+            <p>
+              Você fará um quiz com questões de múltipla escolha sobre:
+              <span className="font-medium"> fisiologia integrativa, sistemas fisiológicos, abordagens teleológica e mecanicista, conceitos biológicos, homeostase, sistemas de controle, alças de feedback e biorritmos</span>.
+            </p>
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={shuffle}
+                  onChange={(e) => setShuffle(e.target.checked)}
+                />
+                Embaralhar questões
+              </label>
+              <Button onClick={() => setStarted(true)} className="gap-2">
+                <ListChecks className="w-4 h-4" />
+                Começar
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {started && !showResults && (
+        <>
+          <div className="mb-3 flex items-center justify-between">
+            <div className="text-sm">Questão {currentIndex + 1} de {total}</div>
+            <div className="text-sm font-medium">Pontuação: {score}</div>
+          </div>
+          <Progress value={progress} className="h-2 mb-4" />
+
+          <Card className="rounded-2xl shadow">
+            <CardContent className="p-4 md:p-6 space-y-4">
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">{current.tema}</div>
+              <motion.h2
+                key={current.enunciado}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-lg md:text-xl font-semibold"
+              >
+                {current.enunciado}
+              </motion.h2>
+
+              <div className="grid gap-2">
+                {current.alternativas.map((alt, i) => {
+                  const selectedThis = selected === i;
+                  const correctThis = i === current.correta;
+                  const base =
+                    "w-full text-left rounded-xl border p-3 transition focus:outline-none";
+
+                  let stateClass = "hover:bg-muted";
+                  if (isAnswered) {
+                    if (selectedThis && correctThis) stateClass = "bg-green-50 border-green-300";
+                    else if (selectedThis && !correctThis) stateClass = "bg-red-50 border-red-300";
+                    else if (correctThis) stateClass = "bg-emerald-50 border-emerald-200";
+                    else stateClass = "opacity-70";
+                  }
+
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => handleSelect(i)}
+                      disabled={isAnswered}
+                      className={`${base} ${stateClass}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {isAnswered && selectedThis && correctThis && (
+                          <Check className="w-4 h-4 text-green-600" />
+                        )}
+                        {isAnswered && selectedThis && !correctThis && (
+                          <X className="w-4 h-4 text-red-600" />
+                        )}
+                        <span className="text-sm md:text-base">{alt}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {showExplanation && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className={`p-3 rounded-xl border ${isCorrect ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"}`}
+                >
+                  <div className="font-medium mb-1">
+                    {isCorrect ? "Correto!" : "Não é essa."}
+                  </div>
+                  <div className="text-sm text-muted-foreground">{current.comentario}</div>
+                </motion.div>
+              )}
+
+              <div className="flex items-center justify-between pt-2">
+                <Button variant="secondary" onClick={prev} disabled={currentIndex === 0}>
+                  Voltar
+                </Button>
+                <div className="flex items-center gap-2">
+                  <Button onClick={next} disabled={!isAnswered}>
+                    {currentIndex + 1 === total ? "Finalizar" : "Próxima"}
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      {showResults && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+          <Card className="rounded-2xl shadow">
+            <CardContent className="p-4 md:p-6 space-y-3">
+              <h2 className="text-xl font-semibold">Resultado</h2>
+              <div className="text-sm">Você acertou <span className="font-semibold">{score}</span> de <span className="font-semibold">{total}</span> questões.</div>
+              <Progress value={(score / total) * 100} className="h-2" />
+              <div className="text-sm text-muted-foreground">Taxa de acerto: {Math.round((score / total) * 100)}%</div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl shadow">
+            <CardContent className="p-4 md:p-6">
+              <h3 className="text-lg font-semibold mb-3">Desempenho por tema</h3>
+              <div className="grid md:grid-cols-2 gap-3">
+                {resumoPorTema.map((r) => (
+                  <div key={r.tema} className="p-3 rounded-xl border">
+                    <div className="text-sm font-medium">{r.tema}</div>
+                    <div className="text-xs text-muted-foreground">{r.certos} / {r.total} corretas</div>
+                    <Progress value={(r.certos / r.total) * 100} className="h-2 mt-2" />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex gap-2">
+            <Button onClick={restart} className="gap-2">
+              <RotateCcw className="w-4 h-4" />
+              Recomeçar
+            </Button>
+          </div>
+        </motion.div>
+      )}
+    </div>
+  );
+}
